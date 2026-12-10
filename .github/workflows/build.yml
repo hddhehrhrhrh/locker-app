@@ -8,44 +8,30 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: kivy/buildozer:latest
-
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
 
-    - name: Fix Android SDK and dependencies
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
       run: |
-        # Устанавливаем нужные утилиты
-        apt-get update
-        apt-get install -y wget unzip zip libffi-dev libssl-dev
-        
-        # Настраиваем правильный Android SDK
-        export ANDROID_HOME=/github/home/.buildozer/android/platform/android-sdk
-        mkdir -p $ANDROID_HOME/cmdline-tools
-        cd $ANDROID_HOME/cmdline-tools
-        wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline.zip
-        unzip -q cmdline.zip
-        mv cmdline-tools latest
-        ln -sfn $ANDROID_HOME/cmdline-tools/latest $ANDROID_HOME/tools
-        
-        # Принимаем лицензии и ставим build-tools
-        export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
-        yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        sdkmanager "build-tools;33.0.2" "platforms;android-33" > /dev/null 2>&1
-        mkdir -p $ANDROID_HOME/build-tools
-        cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
+        sudo apt-get update
+        sudo apt-get install -y python3-pip build-essential git python3 python3-dev \
+        openjdk-17-jdk zip unzip autoconf libtool pkg-config zlib1g-dev \
+        libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+
+    - name: Install Buildozer
+      run: |
+        pip install --user buildozer cython==0.29.36
 
     - name: Build with Buildozer
       run: |
-        # Принудительно задаем параметры, чтобы избежать ошибок
-        export ANDROIDAPI=33
-        export ANDROIDMINAPI=21
         export PATH=$PATH:$HOME/.local/bin
-        
-        # Запускаем сборку
         yes | buildozer -v android debug
-        
+
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
