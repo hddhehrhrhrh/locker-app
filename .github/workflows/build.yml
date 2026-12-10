@@ -8,16 +8,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # ИСПОЛЬЗУЕМ ГОТОВЫЙ ОБРАЗ KIVY (в нем уже есть SDK, NDK и Java)
     container:
       image: kivy/buildozer:latest
 
     steps:
     - uses: actions/checkout@v3
 
+    - name: Install aidl
+      run: |
+        # Устанавливаем aidl прямо в контейнер, чтобы Buildozer его нашел
+        apt-get update
+        apt-get install -y aidl
+
     - name: Build with Buildozer
       run: |
-        # В этом контейнере buildozer уже установлен и настроен
         yes | buildozer -v android debug
 
     - name: Upload APK
