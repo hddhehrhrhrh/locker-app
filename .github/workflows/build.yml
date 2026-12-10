@@ -16,17 +16,24 @@ jobs:
 
     - name: Force install correct Build-tools
       run: |
-        # Принудительно скачиваем стабильную версию SDK, где есть aidl
+        # Устанавливаем wget и unzip (так как в контейнере их нет)
+        apt-get update
+        apt-get install -y wget unzip
+        
         export PATH=$PATH:/github/home/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin
         mkdir -p /github/home/.buildozer/android/platform/android-sdk/cmdline-tools
         cd /github/home/.buildozer/android/platform/android-sdk/cmdline-tools
+        
+        # Качаем cmdline-tools
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline.zip
         unzip -q cmdline.zip
         mv cmdline-tools latest
+        
         export ANDROID_HOME=/github/home/.buildozer/android/platform/android-sdk
         yes | latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
         latest/bin/sdkmanager "build-tools;33.0.2" > /dev/null 2>&1
-        # Делаем вид, что версия 38.0.0rc1 установлена, чтобы Buildozer не качал её снова
+        
+        # Делаем копию под именем, которое ищет Buildozer
         mkdir -p $ANDROID_HOME/build-tools
         cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
 
