@@ -30,22 +30,28 @@ jobs:
     - name: Fix Android SDK for Buildozer
       run: |
         export PATH=$PATH:$HOME/.local/bin
+        SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+        mkdir -p "$SDK_DIR/cmdline-tools"
+        cd "$SDK_DIR"
         
-        # Скачиваем правильный Android SDK
-        mkdir -p ~/.buildozer/android/platform/android-sdk
-        cd ~/.buildozer/android/platform/android-sdk
-        
+        # Качаем инструменты
         wget https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline-tools.zip
         unzip -q cmdline-tools.zip
-        mv cmdline-tools tools
         
-        # Даем права на выполнение
-        chmod +x tools/bin/sdkmanager
-        chmod +x tools/bin/avdmanager
+        # Создаем правильную структуру папок
+        rm -rf cmdline-tools
+        mv cmdline-tools latest
+        mkdir -p cmdline-tools
+        mv latest cmdline-tools/latest
+        
+        # Даем права
+        chmod +x cmdline-tools/latest/bin/sdkmanager
         
         # Принимаем лицензии и ставим нужные пакеты
-        yes | tools/bin/sdkmanager --licenses || true
-        tools/bin/sdkmanager "build-tools;33.0.2" "platform-tools" "platforms;android-33"
+        export ANDROID_HOME="$SDK_DIR"
+        export PATH="$PATH:$SDK_DIR/cmdline-tools/latest/bin"
+        yes | sdkmanager --licenses || true
+        sdkmanager "build-tools;33.0.2" "platform-tools" "platforms;android-33"
 
     - name: Build with Buildozer
       run: |
