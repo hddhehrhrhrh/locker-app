@@ -14,35 +14,37 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Force install correct Build-tools
+    - name: Fix Android SDK and dependencies
       run: |
-        # Устанавливаем wget и unzip
+        # Устанавливаем нужные утилиты
         apt-get update
-        apt-get install -y wget unzip
+        apt-get install -y wget unzip zip libffi-dev libssl-dev
         
-        # Скачиваем правильный SDK
+        # Настраиваем правильный Android SDK
         export ANDROID_HOME=/github/home/.buildozer/android/platform/android-sdk
         mkdir -p $ANDROID_HOME/cmdline-tools
         cd $ANDROID_HOME/cmdline-tools
-        
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline.zip
         unzip -q cmdline.zip
         mv cmdline-tools latest
-        
-        # ДЕЛАЕМ ЯРЛЫК (символическую ссылку) для старого пути Buildozer
         ln -sfn $ANDROID_HOME/cmdline-tools/latest $ANDROID_HOME/tools
         
+        # Принимаем лицензии и ставим build-tools
         export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
         yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        sdkmanager "build-tools;33.0.2" > /dev/null 2>&1
-        
-        # Подменяем версию 38.0.0rc1 на нашу рабочую 33.0.2
+        sdkmanager "build-tools;33.0.2" "platforms;android-33" > /dev/null 2>&1
         mkdir -p $ANDROID_HOME/build-tools
         cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
 
     - name: Build with Buildozer
       run: |
-        yes | buildozer -v android debug
+        # Принудительно задаем параметры, чтобы избежать ошибок
+        export ANDROIDAPI=33
+        export ANDROIDMINAPI=21
+        export PATH=$PATH:$HOME/.local/bin
+        
+        # Запускаем сборку
+        buildozer -v android debug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
