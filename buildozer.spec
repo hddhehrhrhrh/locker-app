@@ -15,4 +15,3 @@ android.accept_sdk_license = True
 android.archs = arm64-v8a
 android.sdk = 33
 android.build_tools = 33.0.2
-android.accept_sdk_license = True
