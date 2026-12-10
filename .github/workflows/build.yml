@@ -8,55 +8,17 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # ИСПОЛЬЗУЕМ ГОТОВЫЙ ОБРАЗ KIVY (в нем уже есть SDK, NDK и Java)
+    container:
+      image: kivy/buildozer:latest
+
     steps:
     - uses: actions/checkout@v3
 
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y python3-pip build-essential git python3 python3-dev \
-        openjdk-17-jdk zip unzip autoconf libtool pkg-config zlib1g-dev \
-        libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
-
-    - name: Install Buildozer
-      run: |
-        pip install --user buildozer cython==0.29.33
-
-    - name: Fix Android SDK for Buildozer
-      run: |
-        export PATH=$PATH:$HOME/.local/bin
-        SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-        mkdir -p "$SDK_DIR/cmdline-tools"
-        cd "$SDK_DIR"
-        
-        # Качаем инструменты
-        wget https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline-tools.zip
-        unzip -q cmdline-tools.zip
-        
-        # Создаем правильную структуру папок
-        rm -rf cmdline-tools
-        mv cmdline-tools latest
-        mkdir -p cmdline-tools
-        mv latest cmdline-tools/latest
-        
-        # Даем права
-        chmod +x cmdline-tools/latest/bin/sdkmanager
-        
-        # Принимаем лицензии и ставим нужные пакеты
-        export ANDROID_HOME="$SDK_DIR"
-        export PATH="$PATH:$SDK_DIR/cmdline-tools/latest/bin"
-        yes | sdkmanager --licenses || true
-        sdkmanager "build-tools;33.0.2" "platform-tools" "platforms;android-33"
-
     - name: Build with Buildozer
       run: |
-        export PATH=$PATH:$HOME/.local/bin
-        buildozer -v android debug
+        # В этом контейнере buildozer уже установлен и настроен
+        yes | buildozer -v android debug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
