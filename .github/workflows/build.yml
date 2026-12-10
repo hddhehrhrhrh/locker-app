@@ -35,7 +35,7 @@ jobs:
         mkdir -p $ANDROID_HOME/build-tools
         cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
 
-        - name: Build with Buildozer
+    - name: Build with Buildozer
       run: |
         export GRADLE_OPTS="-Xmx4g"
         export JVM_ARGS="-Xmx4g"
@@ -47,12 +47,6 @@ jobs:
       with:
         name: build-logs
         path: build.log
-
-    - name: Upload APK
-      uses: actions/upload-artifact@v4
-      with:
-        name: mylocker-apk
-        path: bin/*.apk
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
