@@ -14,24 +14,34 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Fix Android SDK paths and tools
+    - name: Fix Android SDK structure
       run: |
         apt-get update
         apt-get install -y wget unzip
         
         export ANDROID_HOME=/github/home/.buildozer/android/platform/android-sdk
-        mkdir -p $ANDROID_HOME/cmdline-tools
-        cd $ANDROID_HOME/cmdline-tools
         
+        # Создаем СТРОГО правильную структуру, которую ждет Buildozer
+        mkdir -p $ANDROID_HOME/cmdline-tools/9.0
+        
+        # Качаем sdkmanager
+        cd $ANDROID_HOME/cmdline-tools/9.0
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline.zip
         unzip -q cmdline.zip
-        mv cmdline-tools latest
-        ln -sfn $ANDROID_HOME/cmdline-tools/latest $ANDROID_HOME/tools
+        mv cmdline-tools/* . 
+        rmdir cmdline-tools
+        rm cmdline.zip
         
-        export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+        # Делаем ярлык для tools (чтобы Buildozer нашел sdkmanager)
+        ln -sfn $ANDROID_HOME/cmdline-tools/9.0 $ANDROID_HOME/tools
+        
+        export PATH=$PATH:$ANDROID_HOME/cmdline-tools/9.0/bin
         yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        sdkmanager "build-tools;33.0.2" > /dev/null 2>&1
         
+        # Ставим нужные компоненты
+        sdkmanager "build-tools;33.0.2" "platforms;android-33" "platform-tools" > /dev/null 2>&1
+        
+        # Подменяем багованную версию 38.0.0rc1 на рабочую 33.0.2
         mkdir -p $ANDROID_HOME/build-tools
         cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
 
