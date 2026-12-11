@@ -7,7 +7,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Используем мощный сервер с 16 ГБ ОЗУ
+    runs-on: ubuntu-latest-16-cores
     container:
       image: kivy/buildozer:latest
 
@@ -20,43 +21,34 @@ jobs:
         apt-get install -y wget unzip
         
         export ANDROID_HOME=/github/home/.buildozer/android/platform/android-sdk
-        
-        # Создаем СТРОГО правильную структуру, которую ждет Buildozer
         mkdir -p $ANDROID_HOME/cmdline-tools/9.0
-        
-        # Качаем sdkmanager
         cd $ANDROID_HOME/cmdline-tools/9.0
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline.zip
         unzip -q cmdline.zip
         mv cmdline-tools/* . 
         rmdir cmdline-tools
         rm cmdline.zip
-        
-        # Делаем ярлык для tools (чтобы Buildozer нашел sdkmanager)
         ln -sfn $ANDROID_HOME/cmdline-tools/9.0 $ANDROID_HOME/tools
         
         export PATH=$PATH:$ANDROID_HOME/cmdline-tools/9.0/bin
         yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        
-        # Ставим нужные компоненты
         sdkmanager "build-tools;33.0.2" "platforms;android-33" "platform-tools" > /dev/null 2>&1
-        
-        # Подменяем багованную версию 38.0.0rc1 на рабочую 33.0.2
         mkdir -p $ANDROID_HOME/build-tools
         cp -r $ANDROID_HOME/build-tools/33.0.2 $ANDROID_HOME/build-tools/38.0.0rc1
+
+    - name: Create Swap file
+      run: |
+        # Создаем 4 ГБ файла подкачки, чтобы Python точно скомпилировался
+        sudo fallocate -l 4G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
 
     - name: Build with Buildozer
       run: |
         export GRADLE_OPTS="-Xmx4g"
         export JVM_ARGS="-Xmx4g"
-        yes | buildozer -v android debug > build.log 2>&1
-
-    - name: Upload Logs (if failed)
-      if: failure()
-      uses: actions/upload-artifact@v4
-      with:
-        name: build-logs
-        path: build.log
+        yes | buildozer -v android debug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
